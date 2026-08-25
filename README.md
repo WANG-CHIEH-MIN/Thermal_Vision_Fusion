@@ -1,11 +1,54 @@
 # Edge AI Dual-Sensor Thermal Vision Fusion System
-> 基於 RK3576 邊緣運算平台的 RGB 與紅外線 (IR) 雙光感測器動態融合系統
+> 🇹🇼 基於 RK3576 邊緣運算平台的 RGB 與紅外線 (IR) 雙光感測器動態融合系統  
+> 🇺🇸 A dynamic RGB & IR multi-sensor fusion system for Edge AI on the RK3576 platform.
 
 ![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
 ![RKNN](https://img.shields.io/badge/RKNN-Toolkit2-green.svg)
 ![Hardware](https://img.shields.io/badge/Hardware-RK3576-orange.svg)
 ![Status](https://img.shields.io/badge/Status-Completed-success.svg)
 
+---
+
+## 🇺🇸 English Documentation
+
+### Overview
+This project is an **Edge Computing Multi-Sensor Fusion System** designed for industrial safety and early fire detection. By integrating a 1080p ultra-wide RGB camera with an 80x62 thermal imaging array on the low-power RK3576 SoC, the system achieves real-time AI computer vision and temperature anomaly cross-validation.
+
+The system overcomes inherent physical parallax and optical distortion between heterogeneous lenses. Furthermore, through INT8 model quantization, it significantly boosts the inference Frame Rate (FPS) on the edge device, realizing a true real-time dual-alarm mechanism.
+
+### Key Features
+
+#### 1. Dynamic Intersection Fusion Algorithm
+Bypassing traditional rigid homography matrix distortion, this system pioneers a "Visual & Thermal Intersection Validation" approach. It first calculates a physically compensated pure-thermal bounding box, then computes the overlap with the YOLO visual bounding box. This perfectly resolves physical parallax issues caused by varying flame sizes at extreme distances, significantly reducing false negatives.
+
+#### 2. Optical Calibration & Global ROI Cropping
+* **Global ROI:** Utilizing a 4-point calibration method to locate the thermal camera's exact physical footprint within the 119.8° RGB wide-angle lens, the system performs an initial frame crop, entirely eliminating non-linear edge distortion.
+* **Thermodynamic & Elevation Compensation:** Introduced `Y_SHIFT` and `PADDING` mechanisms to precisely offset the elevation parallax of the bottom-mounted thermal sensor, while preemptively adjusting for the upward thermal convection of flames.
+
+#### 3. Asynchronous Sensor Polling
+The UART serial reading of the thermal imaging data is isolated into a background `Worker Thread`. This ensures the main vision inference and I/O loop are not bottlenecked by the sensor's low refresh rate, maintaining a high system FPS.
+
+### Model Quantization Workflow
+To efficiently deploy the model onto the RK3576 NPU, a standardized cross-platform compilation pipeline was established:
+1. **Environment:** Built a seamless cross-compilation environment using Windows `WSL2 (Ubuntu)` to fully support the Rockchip official toolchain.
+2. **Pre-processing:** Modified the Darknet `.cfg` file to enforce an Inference Batch Size of 1, accommodating edge device memory limits.
+3. **Format Translation:** Converted custom-trained `.weights` into the industry-standard `.onnx` computational graph for graph optimization via [`rknn_model_zoo`](https://github.com/airockchip/rknn_model_zoo).
+4. **INT8 Quantization:** Compiled `.onnx` into the final `.rknn` format with `FP16 -> INT8` quantization using `rknn-toolkit2`.
+   * *Result:* Achieved a **50% increase in inference FPS** while maintaining 90%+ Bounding Box Intersection over Union (IoU), hitting the sweet spot between performance and accuracy.
+
+### IP Notice & How to Replicate
+> **Notice:** This repository open-sources the system architecture, image pre-processing, sensor fusion algorithms, and environment monitoring modules. 
+
+The original YOLOv4-tiny training weights (`.weights`), configurations (`.cfg`), and the compiled NPU model (`.rknn`) are the Intellectual Property (IP) of VIA Technologies and are **NOT included** in this public repository.
+
+**How to run this project:**
+1. Download the open-source YOLOv4-tiny COCO pre-trained weights from the official [rknn_model_zoo](https://github.com/airockchip/rknn_model_zoo).
+2. Follow the official documentation to convert the open-source weights into an `.rknn` model using `rknn-toolkit2`.
+3. Place the compiled model in the root directory and update the `RKNN_MODEL` variable path in `main.py` to drive the visual inference.
+
+---
+
+## 🇹🇼 中文文檔
 ## 專案簡介 (Overview)
 本專案為針對工業安全與火災預警場景開發的**邊緣運算多感測器融合系統**。透過結合 1080p RGB 超廣角鏡頭與 80x62 熱成像感測陣列，在低功耗的 RK3576 開發板上實現了即時的 AI 視覺辨識與溫度異常交叉驗證。
 
